@@ -5,7 +5,7 @@ services:
     rootDir: zanzibar-backend
     plan: free
     buildCommand: bash ./build.sh
-    startCommand: gunicorn config.wsgi:application
+    startCommand: python -m gunicorn config.wsgi:application
     envVars:
       - key: SECRET_KEY
         generateValue: true
