@@ -34,11 +34,29 @@ export default function Footer() {
     { key: "book", label: nav.book, href: "#book" },
   ];
 
-  const handleNewsletter = (e: React.FormEvent) => {
+  const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-    setSubscribed(true);
-    setEmail("");
+
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+
+    try {
+      const response = await fetch(`${apiUrl}/newsletter/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: email.trim() }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Subscription could not be saved");
+      }
+
+      setSubscribed(true);
+      setEmail("");
+    } catch (error) {
+      console.error(error);
+      alert("Sorry, we could not save your subscription. Please try again.");
+    }
   };
 
   return (

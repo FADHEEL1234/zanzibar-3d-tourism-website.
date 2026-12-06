@@ -53,9 +53,35 @@ export default function Booking() {
     }
   }, [customPlan]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setSubmitted(true);
+
+    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+
+    try {
+      const response = await fetch(`${apiUrl}/bookings/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: formData.fullName,
+          email: formData.email,
+          destination_slug: formData.destination,
+          travel_date: formData.date,
+          guests: formData.guests,
+          package_name: customPlan?.tierName || "",
+          activities: customPlan?.activities || [],
+        }),
+      });
+
+      if (!response.ok) {
+        throw new Error("Booking could not be submitted");
+      }
+
+      setSubmitted(true);
+    } catch (error) {
+      console.error(error);
+      alert("Sorry, we could not save your booking. Please try again or contact us on WhatsApp.");
+    }
   };
 
   const composeWhatsAppBookingUrl = () => {

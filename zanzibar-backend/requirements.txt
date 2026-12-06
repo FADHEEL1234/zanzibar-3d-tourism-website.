@@ -1,0 +1,7 @@
+django
+djangorestframework
+psycopg[binary]
+django-cors-headers
+dj-database-url
+gunicorn
+whitenoise
