@@ -7,7 +7,7 @@ Django REST API for the Zanzibar tourism website.
 ```bash
 python3 -m venv venv
 source venv/bin/activate
-pip install -r requirements.txt
+python -m pip install -r requirements.txt
 python manage.py migrate
 python manage.py seed_destinations
 python manage.py runserver
@@ -15,24 +15,25 @@ python manage.py runserver
 
 ## Deploy on Render
 
-1. Push this backend directory to GitHub or GitLab.
+1. Push the repository to GitHub.
 2. In Render, choose **New > Blueprint** and select the repository.
-3. Render reads `render.yaml`, creates the PostgreSQL database and web service, runs migrations, and seeds destinations.
-4. Replace `https://your-vercel-app.vercel.app` in `render.yaml` with the deployed frontend origin.
-5. After deployment, open `https://YOUR-SERVICE.onrender.com/api/v1/health/`.
+3. Add a Neon PostgreSQL connection URL manually in the Render web-service environment variables:
+   - `DATABASE_URL=<your Neon PostgreSQL connection URL>`
+4. Set these environment variables:
+   - `SECRET_KEY=<generated secure Django secret>`
+   - `DEBUG=False`
+   - `ALLOWED_HOSTS=<your-service>.onrender.com`
+   - `CORS_ALLOWED_ORIGINS=https://<your-vercel-app>.vercel.app,http://localhost:5173`
+5. The Render start command is `gunicorn config.wsgi:application --bind 0.0.0.0:$PORT`.
+6. The build command is `./build.sh`.
+7. Open `https://<your-service>.onrender.com/api/v1/health/` and verify it returns JSON.
 
-## Environment variables
-
-- `SECRET_KEY`: Django signing key (required in production)
-- `DEBUG`: `False` in production
-- `DATABASE_URL`: PostgreSQL connection URL supplied by Render
-- `ALLOWED_HOSTS`: comma-separated hosts, for example `your-api.onrender.com`
-- `CORS_ALLOWED_ORIGINS`: comma-separated frontend origins
+Do not commit Neon credentials or put them in `render.yaml`.
 
 ## Frontend configuration
 
 Set this environment variable on Vercel:
 
 ```text
-VITE_API_URL=https://YOUR-SERVICE.onrender.com/api/v1
+VITE_API_URL=https://<your-service>.onrender.com/api/v1
 ```

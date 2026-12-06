@@ -1,7 +1,3 @@
-databases:
-  - name: zanzibar-backend-db
-    plan: free
-
 services:
   - type: web
     name: zanzibar-backend
@@ -9,17 +5,15 @@ services:
     rootDir: zanzibar-backend
     plan: free
     buildCommand: ./build.sh
-    startCommand: gunicorn core.wsgi:application --bind 0.0.0.0:$PORT
+    startCommand: gunicorn config.wsgi:application
     envVars:
       - key: SECRET_KEY
         generateValue: true
       - key: DEBUG
         value: "False"
-      - key: DATABASE_URL
-        fromDatabase:
-          name: zanzibar-backend-db
-          property: connectionString
       - key: ALLOWED_HOSTS
         value: ".onrender.com"
       - key: CORS_ALLOWED_ORIGINS
         value: "https://your-vercel-app.vercel.app,http://localhost:5173"
+      - key: DATABASE_URL
+        sync: false
