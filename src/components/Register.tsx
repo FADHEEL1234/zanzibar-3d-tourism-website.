@@ -54,7 +54,11 @@ export default function Register() {
       }
       navigateTo("/");
     } catch (submitError) {
-      setError(submitError instanceof Error ? submitError.message : "Unable to create your account.");
+      if (submitError instanceof TypeError) {
+        setError("Cannot connect to the account server. Check VITE_API_URL and CORS_ALLOWED_ORIGINS in the deployment settings.");
+      } else {
+        setError(submitError instanceof Error ? submitError.message : "Unable to create your account.");
+      }
     } finally {
       setLoading(false);
     }
