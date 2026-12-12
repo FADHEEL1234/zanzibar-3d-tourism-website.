@@ -65,6 +65,28 @@ export default function Navbar() {
               <span className="md:hidden">WhatsApp</span>
             </a>
 
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/login");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }}
+              className="hidden lg:inline-flex items-center px-4 py-2.5 rounded-full border border-slate-200 bg-white text-slate-700 text-sm font-bold hover:border-orange-300 hover:text-orange-600 transition-colors"
+            >
+              Sign in
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/register");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }}
+              className="hidden xl:inline-flex items-center px-4 py-2.5 rounded-full border border-cyan-200 bg-cyan-50 text-cyan-700 text-sm font-bold hover:border-cyan-300 hover:bg-cyan-100 transition-colors"
+            >
+              Create account
+            </button>
+
             <a
               href="#book"
               className="hidden md:inline-flex items-center px-5 py-2.5 rounded-full bg-orange-500 text-white text-sm font-bold hover:bg-orange-600 transition-colors shadow-md shadow-orange-500/25"
@@ -104,6 +126,17 @@ export default function Navbar() {
                 </a>
               ))}
               <div className="grid sm:grid-cols-2 gap-2.5 pt-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    window.history.pushState({}, "", "/login");
+                    window.dispatchEvent(new PopStateEvent("popstate"));
+                  }}
+                  className="block text-center py-3 px-4 rounded-xl text-sm font-bold border border-slate-200 text-slate-700 hover:border-orange-300 hover:text-orange-600 transition-colors"
+                >
+                  Sign in
+                </button>
                 <a
                   href="#book"
                   onClick={() => setOpen(false)}
@@ -121,6 +154,17 @@ export default function Navbar() {
                   <MessageCircle className="w-4 h-4" />
                   <span>WhatsApp {WHATSAPP_DISPLAY}</span>
                 </a>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    window.history.pushState({}, "", "/register");
+                    window.dispatchEvent(new PopStateEvent("popstate"));
+                  }}
+                  className="block text-center py-3 px-4 rounded-xl text-sm font-bold border border-cyan-200 bg-cyan-50 text-cyan-700 hover:border-cyan-300 transition-colors"
+                >
+                  Create account
+                </button>
               </div>
             </div>
 

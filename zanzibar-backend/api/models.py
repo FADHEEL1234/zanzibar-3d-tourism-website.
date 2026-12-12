@@ -63,3 +63,23 @@ class TravelInquiry(models.Model):
 
     def __str__(self):
         return f"{self.name}: {self.subject}"
+
+
+class WebsiteImage(models.Model):
+    class Section(models.TextChoices):
+        GALLERY = "gallery", "Gallery"
+        DESTINATION = "destination", "Destination"
+        HERO = "hero", "Hero"
+
+    section = models.CharField(max_length=20, choices=Section.choices, default=Section.GALLERY)
+    slug = models.SlugField(blank=True, help_text="Destination ID or other unique placement key")
+    title = models.CharField(max_length=150, blank=True)
+    image = models.FileField(upload_to="website-images/")
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("-created_at",)
+
+    def __str__(self):
+        return self.title or f"{self.section} image"

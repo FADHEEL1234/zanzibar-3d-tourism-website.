@@ -31,6 +31,18 @@ class BookingSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError("At least one guest is required.")
         return value
 
+    def validate_travel_date(self, value):
+        from django.utils import timezone
+        if value < timezone.localdate():
+            raise serializers.ValidationError("Travel date cannot be in the past.")
+        return value
+
+    def create(self, validated_data):
+        destination = validated_data["destination"]
+        guests = validated_data["guests"]
+        validated_data["total_usd"] = destination.price_usd * guests
+        return super().create(validated_data)
+
 
 class NewsletterSubscriptionSerializer(serializers.ModelSerializer):
     class Meta:

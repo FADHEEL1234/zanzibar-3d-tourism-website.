@@ -1,6 +1,6 @@
 from django.contrib import admin
 
-from .models import Destination, Booking, NewsletterSubscription, TravelInquiry
+from .models import Destination, Booking, NewsletterSubscription, TravelInquiry, WebsiteImage
 
 
 @admin.register(Destination)
@@ -26,3 +26,10 @@ class NewsletterSubscriptionAdmin(admin.ModelAdmin):
 class TravelInquiryAdmin(admin.ModelAdmin):
     list_display = ("name", "email", "subject", "created_at")
     search_fields = ("name", "email", "subject")
+
+
+@admin.register(WebsiteImage)
+class WebsiteImageAdmin(admin.ModelAdmin):
+    list_display = ("title", "section", "slug", "is_active", "created_at")
+    list_filter = ("section", "is_active")
+    search_fields = ("title", "slug")

@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { MapPin, Sun, Waves, Palmtree, Anchor, Users, ArrowUpRight, Coins } from "lucide-react";
 import { CURRENCIES, DestinationId, useLang } from "../contexts/LanguageContext";
@@ -88,6 +89,22 @@ export default function Destinations() {
   const { tr, currency, setCurrency, formatPrice, selectDestinationForBooking } = useLang();
   const dest = tr.destinations;
 
+  const [destinationImages, setDestinationImages] = useState<Record<string, string>>({});
+
+  useEffect(() => {
+    const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
+    fetch(`${apiUrl}/admin/images/?section=destination`)
+      .then((response) => response.json())
+      .then((payload) => {
+        const mapping: Record<string, string> = {};
+        for (const image of payload.images || []) {
+          if (image.slug) mapping[image.slug] = image.image;
+        }
+        setDestinationImages(mapping);
+      })
+      .catch(() => undefined);
+  }, []);
+
   return (
     <section id="destinations" className="py-24 bg-white">
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
@@ -134,7 +151,7 @@ export default function Destinations() {
               >
                 <div className="relative h-64 overflow-hidden">
                   <img
-                    src={d.image}
+                    src={destinationImages[d.id] || d.image}
                     alt={info.name}
                     loading="lazy"
                     className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500"

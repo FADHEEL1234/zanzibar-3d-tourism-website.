@@ -56,7 +56,7 @@ export default function Booking() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
-    const apiUrl = import.meta.env.VITE_API_URL || "http://localhost:8000/api/v1";
+    const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
 
     try {
       const response = await fetch(`${apiUrl}/bookings/`, {
@@ -74,13 +74,23 @@ export default function Booking() {
       });
 
       if (!response.ok) {
-        throw new Error("Booking could not be submitted");
+        let message = "Booking could not be submitted";
+        try {
+          const errorData = await response.json();
+          const firstError = Object.values(errorData).flat()[0];
+          if (typeof firstError === "string") message = firstError;
+          if (typeof errorData.detail === "string") message = errorData.detail;
+        } catch {
+          // Keep the fallback message when the server has no JSON response.
+        }
+        throw new Error(message);
       }
 
       setSubmitted(true);
     } catch (error) {
       console.error(error);
-      alert("Sorry, we could not save your booking. Please try again or contact us on WhatsApp.");
+      const message = error instanceof Error ? error.message : "Please try again or contact us on WhatsApp.";
+      alert(`${message} Please try again or contact us on WhatsApp.`);
     }
   };
 
