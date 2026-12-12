@@ -106,19 +106,25 @@ STORAGES = {
     },
 }
 
-CORS_ALLOWED_ORIGINS = [
-    origin.strip()
-    for origin in os.environ.get(
-        "CORS_ALLOWED_ORIGINS",
-        "http://localhost:5173,http://127.0.0.1:5173,https://zanzibar-3d-tourism-website.vercel.app",
-    ).split(",")
-    if origin.strip()
-]
+VERCEL_FRONTEND_ORIGIN = "https://zanzibar-3d-tourism-website.vercel.app"
+
+CORS_ALLOWED_ORIGINS = list(dict.fromkeys([
+    *[
+        origin.strip()
+        for origin in os.environ.get(
+            "CORS_ALLOWED_ORIGINS",
+            "http://localhost:5173,http://127.0.0.1:5173",
+        ).split(",")
+        if origin.strip()
+    ],
+    VERCEL_FRONTEND_ORIGIN,
+]))
 CORS_ALLOW_CREDENTIALS = True
 
 CSRF_TRUSTED_ORIGINS = list(dict.fromkeys([
     "http://localhost:5173",
     "http://127.0.0.1:5173",
+    VERCEL_FRONTEND_ORIGIN,
     *[origin.strip() for origin in os.environ.get("CORS_ALLOWED_ORIGINS", "").split(",") if origin.strip()],
 ]))
 
