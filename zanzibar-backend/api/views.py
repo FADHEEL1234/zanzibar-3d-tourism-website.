@@ -13,6 +13,10 @@ from django.db.models import Sum
 from django.contrib.auth.models import User
 from datetime import timedelta
 from django.utils import timezone
+from django.shortcuts import get_object_or_404
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import IsAdminUser
+from .serializers import AdminBookingSerializer
 
 from .models import Destination, Booking, NewsletterSubscription, TravelInquiry, WebsiteImage
 from .serializers import (
@@ -123,6 +127,12 @@ def session_view(request):
         "authenticated": True,
         "user": {"id": user.id, "name": user.get_full_name() or user.username, "email": user.email, "is_staff": user.is_staff, "is_superuser": user.is_superuser},
     })
+
+
+def csrf_token_view(request):
+    from django.middleware.csrf import get_token
+
+    return JsonResponse({"csrfToken": get_token(request)})
 
 
 @csrf_exempt
@@ -253,6 +263,75 @@ def admin_overview(request):
             "created_at": inquiry.created_at.isoformat(),
         } for inquiry in recent_inquiries],
     })
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAdminUser])
+def admin_destinations(request):
+    if request.method == "GET":
+        destinations = Destination.objects.all()
+        return Response(DestinationSerializer(destinations, many=True).data)
+
+    serializer = DestinationSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET", "PUT", "PATCH", "DELETE"])
+@permission_classes([IsAdminUser])
+def admin_destination_detail(request, destination_id):
+    destination = get_object_or_404(Destination, pk=destination_id)
+    if request.method == "GET":
+        return Response(DestinationSerializer(destination).data)
+    if request.method in ("PUT", "PATCH"):
+        serializer = DestinationSerializer(
+            destination,
+            data=request.data,
+            partial=request.method == "PATCH",
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+    if destination.bookings.exists():
+        return Response(
+            {"detail": "This destination has bookings and cannot be deleted. Deactivate it instead."},
+            status=status.HTTP_409_CONFLICT,
+        )
+    destination.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
+
+
+@api_view(["GET", "POST"])
+@permission_classes([IsAdminUser])
+def admin_bookings(request):
+    if request.method == "GET":
+        bookings = Booking.objects.select_related("destination").all()
+        return Response(AdminBookingSerializer(bookings, many=True).data)
+
+    serializer = AdminBookingSerializer(data=request.data)
+    serializer.is_valid(raise_exception=True)
+    serializer.save()
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
+
+
+@api_view(["GET", "PUT", "PATCH", "DELETE"])
+@permission_classes([IsAdminUser])
+def admin_booking_detail(request, booking_id):
+    booking = get_object_or_404(Booking.objects.select_related("destination"), pk=booking_id)
+    if request.method == "GET":
+        return Response(AdminBookingSerializer(booking).data)
+    if request.method in ("PUT", "PATCH"):
+        serializer = AdminBookingSerializer(
+            booking,
+            data=request.data,
+            partial=request.method == "PATCH",
+        )
+        serializer.is_valid(raise_exception=True)
+        serializer.save()
+        return Response(serializer.data)
+    booking.delete()
+    return Response(status=status.HTTP_204_NO_CONTENT)
 
 
 @csrf_exempt

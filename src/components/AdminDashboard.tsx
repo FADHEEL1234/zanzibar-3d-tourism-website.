@@ -1,5 +1,5 @@
 import { useEffect, useState, FormEvent } from "react";
-import { Anchor, CalendarDays, ChevronRight, ImagePlus, LayoutDashboard, LogOut, Mail, MapPin, Menu, MessageSquare, Trash2, Users, WalletCards, X } from "lucide-react";
+import { Anchor, CalendarDays, ChevronRight, ImagePlus, LayoutDashboard, LogOut, Mail, MapPin, Menu, MessageSquare, Pencil, Plus, Save, Trash2, Users, WalletCards, X } from "lucide-react";
 
 type DashboardData = {
   counts: Record<string, number>;
@@ -9,6 +9,10 @@ type DashboardData = {
 };
 
 type WebsiteImage = { id: number; section: string; slug: string; title: string; image: string };
+type Destination = { id: number; slug: string; name: string; region: string; description: string; price_usd: string; image_url: string; rating: string; is_active: boolean };
+type Booking = { id: number; full_name: string; email: string; destination: { id: number; name: string; slug: string }; destination_slug?: string; travel_date: string; guests: number; package_name: string; activities: string[]; total_usd: string; status: string };
+
+const emptyDestination = { slug: "", name: "", region: "", description: "", price_usd: "", image_url: "", rating: "5", is_active: true };
 
 export default function AdminDashboard() {
   const [data, setData] = useState<DashboardData | null>(null);
@@ -22,6 +26,13 @@ export default function AdminDashboard() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [uploading, setUploading] = useState(false);
   const [photoMessage, setPhotoMessage] = useState("");
+  const [csrfToken, setCsrfToken] = useState("");
+  const [destinations, setDestinations] = useState<Destination[]>([]);
+  const [bookings, setBookings] = useState<Booking[]>([]);
+  const [destinationForm, setDestinationForm] = useState(emptyDestination);
+  const [editingDestination, setEditingDestination] = useState<number | null>(null);
+  const [bookingForm, setBookingForm] = useState({ full_name: "", email: "", destination_slug: "", travel_date: "", guests: "1", package_name: "" });
+  const [managementMessage, setManagementMessage] = useState("");
 
   useEffect(() => {
     const load = async () => {
@@ -33,9 +44,20 @@ export default function AdminDashboard() {
           setError("Administrator access is required.");
           return;
         }
+        const csrfResponse = await fetch(`${apiUrl}/auth/csrf/`, { credentials: "include" });
+        const csrfData = await csrfResponse.json();
+        setCsrfToken(csrfData.csrfToken || "");
         const response = await fetch(`${apiUrl}/admin/overview/`, { credentials: "include" });
         const dashboard = await response.json();
         if (!response.ok) throw new Error(dashboard.detail || "Unable to load dashboard.");
+        const [destinationResponse, bookingResponse] = await Promise.all([
+          fetch(`${apiUrl}/admin/destinations/`, { credentials: "include" }),
+          fetch(`${apiUrl}/admin/bookings/`, { credentials: "include" }),
+        ]);
+        if (!destinationResponse.ok || !bookingResponse.ok) throw new Error("Unable to load admin records.");
+        const [destinationData, bookingData] = await Promise.all([destinationResponse.json(), bookingResponse.json()]);
+        setDestinations(destinationData);
+        setBookings(bookingData);
         setData(dashboard);
       } catch (requestError) {
         setError(requestError instanceof Error ? requestError.message : "Unable to load dashboard.");
@@ -71,6 +93,92 @@ export default function AdminDashboard() {
 
   const formatMoney = (value: string) => `$${Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 })}`;
 
+  const adminRequest = async (path: string, method: string, body?: unknown) => {
+    const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
+    const response = await fetch(`${apiUrl}${path}`, {
+      method,
+      credentials: "include",
+      headers: { "Content-Type": "application/json", "X-CSRFToken": csrfToken },
+      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+    });
+    const payload = response.status === 204 ? null : await response.json();
+    if (!response.ok) {
+      const detail = payload?.detail;
+      throw new Error(typeof detail === "string" ? detail : "Request could not be completed.");
+    }
+    return payload;
+  };
+
+  const saveDestination = async (event: FormEvent) => {
+    event.preventDefault();
+    setManagementMessage("");
+    try {
+      const path = editingDestination ? `/admin/destinations/${editingDestination}/` : "/admin/destinations/";
+      const saved = await adminRequest(path, editingDestination ? "PATCH" : "POST", destinationForm);
+      setDestinations((current) => editingDestination ? current.map((item) => item.id === saved.id ? saved : item) : [saved, ...current]);
+      setDestinationForm(emptyDestination);
+      setEditingDestination(null);
+      setManagementMessage(editingDestination ? "Destination updated." : "Destination created.");
+    } catch (saveError) {
+      setManagementMessage(saveError instanceof Error ? saveError.message : "Unable to save destination.");
+    }
+  };
+
+  const editDestination = (destination: Destination) => {
+    setEditingDestination(destination.id);
+    setDestinationForm({
+      slug: destination.slug, name: destination.name, region: destination.region,
+      description: destination.description, price_usd: String(destination.price_usd),
+      image_url: destination.image_url, rating: String(destination.rating), is_active: destination.is_active,
+    });
+    window.scrollTo({ top: document.body.scrollHeight, behavior: "smooth" });
+  };
+
+  const removeDestination = async (destination: Destination) => {
+    if (!window.confirm(`Delete ${destination.name}?`)) return;
+    try {
+      await adminRequest(`/admin/destinations/${destination.id}/`, "DELETE");
+      setDestinations((current) => current.filter((item) => item.id !== destination.id));
+      setManagementMessage("Destination deleted.");
+    } catch (deleteError) {
+      setManagementMessage(deleteError instanceof Error ? deleteError.message : "Unable to delete destination.");
+    }
+  };
+
+  const createBooking = async (event: FormEvent) => {
+    event.preventDefault();
+    setManagementMessage("");
+    try {
+      const created = await adminRequest("/admin/bookings/", "POST", { ...bookingForm, guests: Number(bookingForm.guests) });
+      setBookings((current) => [created, ...current]);
+      setBookingForm({ full_name: "", email: "", destination_slug: "", travel_date: "", guests: "1", package_name: "" });
+      setManagementMessage("Booking created.");
+    } catch (createError) {
+      setManagementMessage(createError instanceof Error ? createError.message : "Unable to create booking.");
+    }
+  };
+
+  const updateBookingStatus = async (booking: Booking, status: string) => {
+    try {
+      const updated = await adminRequest(`/admin/bookings/${booking.id}/`, "PATCH", { status });
+      setBookings((current) => current.map((item) => item.id === updated.id ? updated : item));
+      setManagementMessage("Booking status updated.");
+    } catch (updateError) {
+      setManagementMessage(updateError instanceof Error ? updateError.message : "Unable to update booking.");
+    }
+  };
+
+  const removeBooking = async (booking: Booking) => {
+    if (!window.confirm(`Delete the booking for ${booking.full_name}?`)) return;
+    try {
+      await adminRequest(`/admin/bookings/${booking.id}/`, "DELETE");
+      setBookings((current) => current.filter((item) => item.id !== booking.id));
+      setManagementMessage("Booking deleted.");
+    } catch (deleteError) {
+      setManagementMessage(deleteError instanceof Error ? deleteError.message : "Unable to delete booking.");
+    }
+  };
+
   const uploadImage = async (event: FormEvent) => {
     event.preventDefault();
     if (!imageFile) {
@@ -89,6 +197,7 @@ export default function AdminDashboard() {
       const response = await fetch(`${apiUrl}/admin/images/`, {
         method: "POST",
         credentials: "include",
+        headers: { "X-CSRFToken": csrfToken },
         body: formData,
       });
       const payload = await response.json();
@@ -169,6 +278,37 @@ export default function AdminDashboard() {
               <section className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm"><p className="font-extrabold">Recent inquiries</p><div className="mt-4 space-y-3">{data?.recent_inquiries.map((inquiry) => <div key={inquiry.id} className="rounded-xl border border-slate-100 p-3"><div className="flex items-start gap-3"><span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-violet-50 text-violet-600"><Mail className="h-4 w-4" /></span><div className="min-w-0"><p className="truncate text-sm font-bold">{inquiry.name}</p><p className="mt-1 truncate text-xs text-slate-400">{inquiry.subject}</p></div><ChevronRight className="ml-auto h-4 w-4 shrink-0 text-slate-300" /></div></div>)}</div>{!data?.recent_inquiries.length && <p className="py-6 text-center text-sm text-slate-400">No inquiries yet.</p>}</section>
             </aside>
           </div>
+
+          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-5"><p className="font-extrabold">Manage bookings</p><p className="mt-0.5 text-xs text-slate-400">Create bookings, change status, or remove records</p></div>
+            <form onSubmit={createBooking} className="mb-5 grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+              <input required value={bookingForm.full_name} onChange={(event) => setBookingForm({ ...bookingForm, full_name: event.target.value })} placeholder="Guest name" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input required type="email" value={bookingForm.email} onChange={(event) => setBookingForm({ ...bookingForm, email: event.target.value })} placeholder="Email" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <select required value={bookingForm.destination_slug} onChange={(event) => setBookingForm({ ...bookingForm, destination_slug: event.target.value })} className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400"><option value="">Choose destination</option>{destinations.filter((item) => item.is_active).map((item) => <option key={item.id} value={item.slug}>{item.name}</option>)}</select>
+              <input required type="date" min={new Date().toISOString().slice(0, 10)} value={bookingForm.travel_date} onChange={(event) => setBookingForm({ ...bookingForm, travel_date: event.target.value })} className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input required type="number" min="1" value={bookingForm.guests} onChange={(event) => setBookingForm({ ...bookingForm, guests: event.target.value })} placeholder="Guests" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <div className="flex gap-2"><input value={bookingForm.package_name} onChange={(event) => setBookingForm({ ...bookingForm, package_name: event.target.value })} placeholder="Package (optional)" className="h-11 min-w-0 flex-1 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" /><button title="Create booking" className="flex h-11 w-11 shrink-0 items-center justify-center rounded-xl bg-[#07191b] text-white"><Plus className="h-5 w-5" /></button></div>
+            </form>
+            <div className="overflow-x-auto"><table className="w-full min-w-[820px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-3">Guest</th><th className="px-4 py-3">Destination</th><th className="px-4 py-3">Date</th><th className="px-4 py-3">Total</th><th className="px-4 py-3">Status</th><th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody>{bookings.map((booking) => <tr key={booking.id} className="border-t border-slate-100"><td className="px-4 py-3"><p className="font-bold">{booking.full_name}</p><p className="text-xs text-slate-400">{booking.email}</p></td><td className="px-4 py-3">{booking.destination.name}</td><td className="px-4 py-3">{booking.travel_date}</td><td className="px-4 py-3 font-bold">{formatMoney(booking.total_usd)}</td><td className="px-4 py-3"><select aria-label={`Status for ${booking.full_name}`} value={booking.status} onChange={(event) => updateBookingStatus(booking, event.target.value)} className="rounded-lg border border-slate-200 px-2 py-1.5 text-xs capitalize"><option value="pending">Pending</option><option value="confirmed">Confirmed</option><option value="cancelled">Cancelled</option></select></td><td className="px-4 py-3 text-right"><button onClick={() => removeBooking(booking)} aria-label={`Delete booking for ${booking.full_name}`} className="rounded-lg p-2 text-red-500 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button></td></tr>)}</tbody></table></div>
+            {!bookings.length && <p className="py-8 text-center text-sm text-slate-400">No bookings to manage yet.</p>}
+          </section>
+
+          <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <div className="mb-5"><p className="font-extrabold">Manage destinations</p><p className="mt-0.5 text-xs text-slate-400">Create, edit, activate, or delete destinations</p></div>
+            <form onSubmit={saveDestination} className="grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+              <input required value={destinationForm.name} onChange={(event) => setDestinationForm({ ...destinationForm, name: event.target.value })} placeholder="Destination name" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input required value={destinationForm.slug} onChange={(event) => setDestinationForm({ ...destinationForm, slug: event.target.value })} placeholder="URL slug" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input required value={destinationForm.region} onChange={(event) => setDestinationForm({ ...destinationForm, region: event.target.value })} placeholder="Region" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input required type="number" min="0" step="0.01" value={destinationForm.price_usd} onChange={(event) => setDestinationForm({ ...destinationForm, price_usd: event.target.value })} placeholder="Price (USD)" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input type="number" min="0" max="5" step="0.1" value={destinationForm.rating} onChange={(event) => setDestinationForm({ ...destinationForm, rating: event.target.value })} placeholder="Rating" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <input value={destinationForm.image_url} onChange={(event) => setDestinationForm({ ...destinationForm, image_url: event.target.value })} placeholder="Image URL (optional)" className="h-11 rounded-xl border border-slate-200 px-3 text-sm outline-none focus:border-cyan-400" />
+              <textarea value={destinationForm.description} onChange={(event) => setDestinationForm({ ...destinationForm, description: event.target.value })} placeholder="Description" className="min-h-11 rounded-xl border border-slate-200 px-3 py-2 text-sm outline-none focus:border-cyan-400" />
+              <div className="flex flex-wrap items-center gap-3"><label className="flex items-center gap-2 text-sm font-semibold text-slate-600"><input type="checkbox" checked={destinationForm.is_active} onChange={(event) => setDestinationForm({ ...destinationForm, is_active: event.target.checked })} className="h-4 w-4 accent-cyan-600" />Active</label><button className="flex h-11 items-center gap-2 rounded-xl bg-[#07191b] px-4 text-sm font-bold text-white"><Save className="h-4 w-4" />{editingDestination ? "Save changes" : "Add destination"}</button>{editingDestination && <button type="button" onClick={() => { setEditingDestination(null); setDestinationForm(emptyDestination); }} className="h-11 rounded-xl border border-slate-200 px-4 text-sm font-bold text-slate-600">Cancel</button>}</div>
+            </form>
+            <div className="mt-5 overflow-x-auto"><table className="w-full min-w-[700px] text-left text-sm"><thead className="bg-slate-50 text-xs uppercase tracking-wider text-slate-400"><tr><th className="px-4 py-3">Destination</th><th className="px-4 py-3">Region</th><th className="px-4 py-3">Price</th><th className="px-4 py-3">Visibility</th><th className="px-4 py-3 text-right">Actions</th></tr></thead><tbody>{destinations.map((destination) => <tr key={destination.id} className="border-t border-slate-100"><td className="px-4 py-3"><p className="font-bold">{destination.name}</p><p className="text-xs text-slate-400">/{destination.slug}</p></td><td className="px-4 py-3">{destination.region}</td><td className="px-4 py-3">{formatMoney(destination.price_usd)}</td><td className="px-4 py-3"><span className={`rounded-full px-2.5 py-1 text-xs font-bold ${destination.is_active ? "bg-emerald-50 text-emerald-700" : "bg-slate-100 text-slate-500"}`}>{destination.is_active ? "Active" : "Hidden"}</span></td><td className="px-4 py-3 text-right"><button onClick={() => editDestination(destination)} aria-label={`Edit ${destination.name}`} className="rounded-lg p-2 text-cyan-700 hover:bg-cyan-50"><Pencil className="h-4 w-4" /></button><button onClick={() => removeDestination(destination)} aria-label={`Delete ${destination.name}`} className="rounded-lg p-2 text-red-500 hover:bg-red-50"><Trash2 className="h-4 w-4" /></button></td></tr>)}</tbody></table></div>
+            {managementMessage && <p role="status" className="mt-4 text-sm font-semibold text-cyan-700">{managementMessage}</p>}
+            {!destinations.length && <p className="py-8 text-center text-sm text-slate-400">No destinations yet.</p>}
+          </section>
 
           <section className="mt-5 rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
             <div className="mb-5 flex items-center justify-between">

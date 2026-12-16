@@ -9,8 +9,13 @@ from .views import (
     login_view,
     logout_view,
     session_view,
+    csrf_token_view,
     register_view,
     admin_overview,
+    admin_destinations,
+    admin_destination_detail,
+    admin_bookings,
+    admin_booking_detail,
     website_images,
 )
 
@@ -25,8 +30,13 @@ urlpatterns = [
     path("auth/login/", login_view, name="auth-login"),
     path("auth/logout/", logout_view, name="auth-logout"),
     path("auth/session/", session_view, name="auth-session"),
+    path("auth/csrf/", csrf_token_view, name="auth-csrf"),
     path("auth/register/", register_view, name="auth-register"),
     path("admin/overview/", admin_overview, name="admin-overview"),
+    path("admin/destinations/", admin_destinations, name="admin-destinations"),
+    path("admin/destinations/<int:destination_id>/", admin_destination_detail, name="admin-destination-detail"),
+    path("admin/bookings/", admin_bookings, name="admin-bookings"),
+    path("admin/bookings/<int:booking_id>/", admin_booking_detail, name="admin-booking-detail"),
     path("admin/images/", website_images, name="website-images"),
     path("admin/images/<int:image_id>/", website_images, name="website-image-delete"),
 ]

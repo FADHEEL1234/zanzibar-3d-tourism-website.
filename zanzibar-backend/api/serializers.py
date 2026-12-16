@@ -44,6 +44,17 @@ class BookingSerializer(serializers.ModelSerializer):
         return super().create(validated_data)
 
 
+class AdminBookingSerializer(BookingSerializer):
+    class Meta(BookingSerializer.Meta):
+        read_only_fields = ("created_at", "updated_at")
+
+    def update(self, instance, validated_data):
+        destination = validated_data.get("destination", instance.destination)
+        guests = validated_data.get("guests", instance.guests)
+        validated_data["total_usd"] = destination.price_usd * guests
+        return super().update(instance, validated_data)
+
+
 class NewsletterSubscriptionSerializer(serializers.ModelSerializer):
     class Meta:
         model = NewsletterSubscription
