@@ -85,14 +85,10 @@ def login_view(request):
 
     user = authenticate(request, username=username, password=password)
     if user is None:
-        try:
-            # Try to find the user by email
-            User = get_user_model()
-            user = User.objects.get(email=username)
-            # If a user is found with this email, authenticate again
-            user = authenticate(request, username=user.username, password=password)
-        except User.DoesNotExist:
-            user = None
+        User = get_user_model()
+        email_user = User.objects.filter(email__iexact=username).first()
+        if email_user:
+            user = authenticate(request, username=email_user.username, password=password)
 
     if user is None:
         return JsonResponse({"detail": "Invalid email or password."}, status=400)

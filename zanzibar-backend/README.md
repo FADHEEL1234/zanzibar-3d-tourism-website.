@@ -13,6 +13,10 @@ python manage.py seed_destinations
 python manage.py runserver
 ```
 
+To provision an administrator locally, run `python manage.py create_admin_user --email admin@gmail.com` after migrations and enter a password at the hidden prompts.
+
+For Render Free services, which do not provide Shell access, temporarily add `ADMIN_EMAIL` and `ADMIN_PASSWORD` as service environment variables and deploy. The build provisions the matching staff account without printing the password. Remove both variables after the deploy completes; an existing account's password is not reset by later builds.
+
 ## Deploy on Render
 
 1. Push the repository to GitHub.
