@@ -6,6 +6,7 @@ import {
   buildWhatsAppUrl,
 } from "../contexts/LanguageContext";
 import LanguageSelector from "./LanguageSelector";
+import { useAdminStore } from "../contexts/AdminStoreContext";
 
 const socials = [
   {
@@ -25,6 +26,7 @@ export default function Footer() {
   const nav = tr.nav;
   const [email, setEmail] = useState("");
   const [subscribed, setSubscribed] = useState(false);
+  const { addSubscriber } = useAdminStore();
 
   const quickLinks = [
     { key: "home", label: nav.home, href: "#home" },
@@ -37,25 +39,12 @@ export default function Footer() {
   const handleNewsletter = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim()) return;
-
-    const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
-
     try {
-      const response = await fetch(`${apiUrl}/newsletter/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email: email.trim() }),
-      });
-
-      if (!response.ok) {
-        throw new Error("Subscription could not be saved");
-      }
-
+      await addSubscriber(email, document.documentElement.lang || "sw");
       setSubscribed(true);
       setEmail("");
     } catch (error) {
-      console.error(error);
-      alert("Sorry, we could not save your subscription. Please try again.");
+      alert(error instanceof Error ? error.message : "Sorry, we could not save your subscription. Please try again.");
     }
   };
 

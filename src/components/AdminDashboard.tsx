@@ -1,5 +1,6 @@
 import { useEffect, useState, FormEvent } from "react";
 import { Anchor, CalendarDays, ChevronRight, ImagePlus, LayoutDashboard, LogOut, Mail, MapPin, Menu, MessageSquare, Pencil, Plus, Save, Trash2, Users, WalletCards, X } from "lucide-react";
+import { supabase } from "../lib/supabase";
 
 type DashboardData = {
   counts: Record<string, number>;
@@ -82,6 +83,7 @@ export default function AdminDashboard() {
   const logout = async () => {
     const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
     await fetch(`${apiUrl}/auth/logout/`, { method: "POST", credentials: "include" });
+    if (supabase) await supabase.auth.signOut();
     window.history.pushState({}, "", "/login");
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
@@ -185,10 +187,23 @@ export default function AdminDashboard() {
       setPhotoMessage("Choose a picture first.");
       return;
     }
+    if (!imageFile.type.startsWith("image/")) {
+      setPhotoMessage("Choose a valid image file.");
+      return;
+    }
+    if (imageFile.size > 10 * 1024 * 1024) {
+      setPhotoMessage("The picture must be smaller than 10 MB.");
+      return;
+    }
     setUploading(true);
     setPhotoMessage("");
     try {
       const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
+      const csrfResponse = await fetch(`${apiUrl}/auth/csrf/`, { credentials: "include" });
+      const csrfParsed = await readJsonResponse(csrfResponse);
+      const freshCsrfToken = typeof csrfParsed.data?.csrfToken === "string" ? csrfParsed.data.csrfToken : csrfToken;
+      if (!freshCsrfToken) throw new Error("Security token unavailable. Sign in again and retry.");
+
       const formData = new FormData();
       formData.append("image", imageFile);
       formData.append("section", imageSection);
@@ -197,12 +212,18 @@ export default function AdminDashboard() {
       const response = await fetch(`${apiUrl}/admin/images/`, {
         method: "POST",
         credentials: "include",
-        headers: { "X-CSRFToken": csrfToken },
+        headers: { "X-CSRFToken": freshCsrfToken },
         body: formData,
       });
-      const payload = await response.json();
-      if (!response.ok) throw new Error(payload.detail || "Unable to upload picture.");
-      setImages((current) => [payload, ...current]);
+      const parsed = await readJsonResponse(response);
+      if (!parsed.ok) {
+        const serverDetail = parsed.data?.detail;
+        if (typeof serverDetail === "string") throw new Error(serverDetail);
+        if (parsed.status === 413) throw new Error("The picture is too large. Choose a file smaller than 10 MB.");
+        throw new Error(parsed.text?.trim() || "Unable to upload picture.");
+      }
+      if (!parsed.data) throw new Error("The server returned an invalid response.");
+      setImages((current) => [parsed.data, ...current]);
       setImageFile(null);
       setImageSlug("");
       setImageTitle("");
@@ -219,6 +240,16 @@ export default function AdminDashboard() {
     const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
     const response = await fetch(`${apiUrl}/admin/images/${id}/`, { method: "DELETE", credentials: "include" });
     if (response.ok) setImages((current) => current.filter((image) => image.id !== id));
+  };
+
+  const readJsonResponse = async (response: Response): Promise<{ ok: boolean; status: number; data: any; text: string }> => {
+    const text = await response.text();
+    if (!text) return { ok: response.ok, status: response.status, data: null, text: "" };
+    try {
+      return { ok: response.ok, status: response.status, data: JSON.parse(text), text };
+    } catch {
+      return { ok: response.ok, status: response.status, data: null, text };
+    }
   };
 
   if (loading) return <main className="grid min-h-screen place-items-center bg-[#07191b] text-white"><div className="h-10 w-10 animate-spin rounded-full border-2 border-cyan-300/20 border-t-cyan-300" /></main>;
@@ -259,7 +290,10 @@ export default function AdminDashboard() {
       <section className="min-w-0 flex-1">
         <header className="flex h-20 items-center justify-between border-b border-slate-200 bg-white px-5 sm:px-8">
           <div className="flex items-center gap-3"><button onClick={() => setMenuOpen(true)} className="rounded-lg p-2 lg:hidden"><Menu /></button><div><p className="text-xs font-bold uppercase tracking-[0.2em] text-cyan-700">Admin portal</p><h1 className="text-xl font-extrabold">Dashboard overview</h1></div></div>
-          <button onClick={goHome} className="hidden rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:border-cyan-300 sm:block">View website</button>
+          <div className="flex items-center gap-2">
+            <button onClick={goHome} className="hidden rounded-xl border border-slate-200 px-4 py-2 text-sm font-bold text-slate-600 hover:border-cyan-300 sm:block">View website</button>
+            <button onClick={logout} className="inline-flex items-center gap-2 rounded-xl border border-red-200 px-3 py-2 text-sm font-bold text-red-600 hover:bg-red-50"><LogOut className="h-4 w-4" /><span className="hidden sm:inline">Sign out</span></button>
+          </div>
         </header>
 
         <div className="mx-auto max-w-7xl p-5 sm:p-8">

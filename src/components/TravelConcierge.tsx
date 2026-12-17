@@ -6,6 +6,7 @@ import {
   WHATSAPP_DISPLAY,
   buildWhatsAppUrl,
 } from "../contexts/LanguageContext";
+import { useAdminStore } from "../contexts/AdminStoreContext";
 
 interface ChatMessage {
   id: number;
@@ -16,6 +17,7 @@ interface ChatMessage {
 export default function TravelConcierge() {
   const { tr } = useLang();
   const c = tr.extra.concierge;
+  const { addInquiry } = useAdminStore();
 
   const [open, setOpen] = useState(false);
   const [input, setInput] = useState("");
@@ -98,6 +100,9 @@ export default function TravelConcierge() {
       { id: Date.now() + 1, sender: "bot", text: reply },
     ]);
     setInput("");
+
+    // Log the inquiry to the admin store
+    void addInquiry({ message: trimmed, language: document.documentElement.lang || "sw" }).catch(() => undefined);
   };
 
   return (

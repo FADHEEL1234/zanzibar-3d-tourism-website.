@@ -17,6 +17,7 @@ from .views import (
     admin_bookings,
     admin_booking_detail,
     website_images,
+    user_bookings,
 )
 
 router = DefaultRouter()
@@ -39,5 +40,6 @@ urlpatterns = [
     path("admin/bookings/<int:booking_id>/", admin_booking_detail, name="admin-booking-detail"),
     path("admin/images/", website_images, name="website-images"),
     path("admin/images/<int:image_id>/", website_images, name="website-image-delete"),
+    path("auth/bookings/", user_bookings, name="user-bookings"),
 ]
 urlpatterns += router.urls

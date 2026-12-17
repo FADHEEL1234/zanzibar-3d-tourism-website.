@@ -68,7 +68,7 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => {
-                window.history.pushState({}, "", "/login");
+                window.history.pushState({}, "", "/dashboard");
                 window.dispatchEvent(new PopStateEvent("popstate"));
               }}
               className="hidden lg:inline-flex items-center px-4 py-2.5 rounded-full border border-slate-200 bg-white text-slate-700 text-sm font-bold hover:border-orange-300 hover:text-orange-600 transition-colors"

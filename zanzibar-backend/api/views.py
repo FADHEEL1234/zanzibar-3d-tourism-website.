@@ -363,6 +363,8 @@ def website_images(request, image_id=None):
         content_type = getattr(uploaded, "content_type", "")
         if not content_type.startswith("image/"):
             return JsonResponse({"detail": "Only image files are allowed."}, status=400)
+        if uploaded.size > 10 * 1024 * 1024:
+            return JsonResponse({"detail": "The picture must be smaller than 10 MB."}, status=400)
         section = request.POST.get("section", "gallery")
         if section not in (choice[0] for choice in WebsiteImage.Section.choices):
             return JsonResponse({"detail": "Invalid image section."}, status=400)
@@ -392,3 +394,15 @@ def website_images(request, image_id=None):
         return JsonResponse({"detail": "Image deleted."})
 
     return JsonResponse({"detail": "Method not allowed."}, status=405)
+
+@api_view(["GET"])
+def user_bookings(request):
+    if not request.user.is_authenticated:
+        return Response({"detail": "Sign in to view your bookings."}, status=status.HTTP_401_UNAUTHORIZED)
+
+    email = (request.user.email or "").strip()
+    if not email:
+        return Response([], status=status.HTTP_200_OK)
+
+    bookings = Booking.objects.select_related("destination").filter(email__iexact=email)
+    return Response(BookingSerializer(bookings, many=True).data)

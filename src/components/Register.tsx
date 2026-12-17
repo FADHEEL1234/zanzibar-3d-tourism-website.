@@ -52,7 +52,7 @@ export default function Register() {
         const fieldError = data.email?.[0] || data.password?.[0] || data.name?.[0];
         throw new Error(data.detail || fieldError || "Unable to create your account.");
       }
-      navigateTo("/");
+      navigateTo("/dashboard");
     } catch (submitError) {
       if (submitError instanceof TypeError) {
         setError("Cannot connect to the account server. Check VITE_API_URL and CORS_ALLOWED_ORIGINS in the deployment settings.");

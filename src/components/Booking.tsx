@@ -15,6 +15,7 @@ import {
   WHATSAPP_DISPLAY,
   buildWhatsAppUrl,
 } from "../contexts/LanguageContext";
+import { useAdminStore } from "../contexts/AdminStoreContext";
 
 const destinationKeys: DestinationId[] = [
   "nungwi",
@@ -26,11 +27,10 @@ const destinationKeys: DestinationId[] = [
 ];
 
 export default function Booking() {
-  const { tr, selectedBookingDest, customPlan } = useLang();
-  const book = tr.booking;
-  const destItems = tr.destinations.items;
-
+  const { tr, selectedBookingDest } = useLang();
+  const { addPublicBooking } = useAdminStore();
   const [submitted, setSubmitted] = useState(false);
+  const [bookingReference, setBookingReference] = useState("");
   const [formData, setFormData] = useState({
     fullName: "",
     email: "",
@@ -39,6 +39,9 @@ export default function Booking() {
     guests: 2,
   });
 
+  const book = tr.booking;
+  const destItems = tr.destinations.items;
+
   useEffect(() => {
     if (selectedBookingDest) {
       setFormData((prev) => ({ ...prev, destination: selectedBookingDest }));
@@ -46,51 +49,24 @@ export default function Booking() {
     }
   }, [selectedBookingDest]);
 
-  useEffect(() => {
-    if (customPlan) {
-      setFormData((prev) => ({ ...prev, guests: customPlan.guests }));
-      setSubmitted(false);
-    }
-  }, [customPlan]);
-
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-
-    const apiUrl = import.meta.env.VITE_API_URL || "/api/v1";
-
+    if (!formData.destination) return;
     try {
-      const response = await fetch(`${apiUrl}/bookings/`, {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          full_name: formData.fullName,
-          email: formData.email,
-          destination_slug: formData.destination,
-          travel_date: formData.date,
-          guests: formData.guests,
-          package_name: customPlan?.tierName || "",
-          activities: customPlan?.activities || [],
-        }),
+      const reference = await addPublicBooking({
+        fullName: formData.fullName,
+        email: formData.email,
+        phone: "",
+        destination: formData.destination,
+        date: formData.date,
+        guests: formData.guests,
+        totalUsd: 0,
+        language: document.documentElement.lang || "sw",
       });
-
-      if (!response.ok) {
-        let message = "Booking could not be submitted";
-        try {
-          const errorData = await response.json();
-          const firstError = Object.values(errorData).flat()[0];
-          if (typeof firstError === "string") message = firstError;
-          if (typeof errorData.detail === "string") message = errorData.detail;
-        } catch {
-          // Keep the fallback message when the server has no JSON response.
-        }
-        throw new Error(message);
-      }
-
+      setBookingReference(reference);
       setSubmitted(true);
     } catch (error) {
-      console.error(error);
-      const message = error instanceof Error ? error.message : "Please try again or contact us on WhatsApp.";
-      alert(`${message} Please try again or contact us on WhatsApp.`);
+      alert(error instanceof Error ? error.message : "Please try again or contact us on WhatsApp.");
     }
   };
 
@@ -104,9 +80,6 @@ export default function Booking() {
       `Kivutio / Destination: ${destLabel}`,
       formData.date ? `Tarehe / Date: ${formData.date}` : "",
       `Wageni / Guests: ${formData.guests}`,
-      customPlan
-        ? `Mpango / Package: ${customPlan.tierName} (${customPlan.days} ${tr.extra.planner.daysUnit}) - ${customPlan.totalFormatted}`
-        : "",
     ].filter(Boolean);
 
     return buildWhatsAppUrl(lines.join("\n"));
@@ -157,6 +130,7 @@ export default function Booking() {
               <CheckCircle className="w-9 h-9" />
             </div>
             <h3 className="text-2xl font-extrabold text-slate-900">{book.successTitle}</h3>
+            {bookingReference && <p className="mx-auto w-fit rounded-full bg-emerald-50 px-4 py-2 text-sm font-bold text-emerald-700">Booking reference: {bookingReference}</p>}
             <p className="text-slate-600 max-w-lg mx-auto">{book.successDesc}</p>
 
             <div className="p-4 rounded-2xl bg-slate-50 border border-slate-100 text-sm text-slate-700 inline-flex flex-wrap justify-center gap-4">
@@ -193,24 +167,6 @@ export default function Booking() {
             onSubmit={handleSubmit}
             className="max-w-2xl mx-auto bg-white rounded-3xl shadow-xl border border-orange-100 p-7 sm:p-10 md:p-12 space-y-6"
           >
-            {customPlan && (
-              <div className="p-4 rounded-2xl bg-teal-50 border border-teal-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                <div className="space-y-0.5">
-                  <div className="text-xs font-extrabold uppercase tracking-wider text-teal-700">
-                    ✓ {customPlan.tierName} • {customPlan.days} {tr.extra.planner.daysUnit}
-                  </div>
-                  {customPlan.activities.length > 0 && (
-                    <div className="text-xs text-slate-600 line-clamp-2">
-                      {customPlan.activities.join(" • ")}
-                    </div>
-                  )}
-                </div>
-                <div className="text-base font-extrabold text-teal-800 shrink-0">
-                  {customPlan.totalFormatted}
-                </div>
-              </div>
-            )}
-
             <div className="grid sm:grid-cols-2 gap-5">
               <div className="space-y-2">
                 <label className="text-sm font-semibold text-slate-700">{book.fullName}</label>

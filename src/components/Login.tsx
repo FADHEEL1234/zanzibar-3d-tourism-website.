@@ -1,8 +1,10 @@
 import { useState } from "react";
 import { Anchor, ArrowLeft, Eye, EyeOff, LockKeyhole, Mail } from "lucide-react";
 import { motion } from "framer-motion";
+import { useAdminStore } from "../contexts/AdminStoreContext";
 
 export default function Login() {
+  const { signIn, mode } = useAdminStore();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
@@ -23,11 +25,16 @@ export default function Login() {
         credentials: "include",
         body: JSON.stringify({ username: email.trim(), password, remember }),
       });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.detail || "Invalid email or password.");
-
-      const destination = data.user?.is_staff ? "/admin" : "/";
-      window.history.pushState({}, "", destination);
+      const data = await response.json().catch(() => ({}));
+      if (response.ok) {
+        const destination = data.user?.is_staff ? "/admin" : "/dashboard";
+        window.history.pushState({}, "", destination);
+        window.dispatchEvent(new PopStateEvent("popstate"));
+        return;
+      }
+      if (mode === "supabase") await signIn(email, password);
+      else throw new Error(data.detail || "Invalid email or password.");
+      window.history.pushState({}, "", "/admin");
       window.dispatchEvent(new PopStateEvent("popstate"));
     } catch (submitError) {
       setError(submitError instanceof Error ? submitError.message : "Unable to sign in.");
@@ -83,6 +90,7 @@ export default function Login() {
                 <Anchor className="h-6 w-6" />
               </div>
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.28em] text-cyan-300">Member access</p>
+              <p className={`mb-4 w-fit rounded-full px-3 py-1 text-xs font-bold ${mode === "supabase" ? "bg-emerald-400/15 text-emerald-300" : "bg-amber-400/15 text-amber-300"}`}>{mode === "supabase" ? "Supabase Live" : "Local Demo Storage"}</p>
               <h2 className="font-serif text-4xl tracking-tight sm:text-5xl">Sign in</h2>
               <p className="mt-3 text-sm text-white/55">Continue to your Zanzibar travel account.</p>
             </div>

@@ -14,6 +14,8 @@ import TravelConcierge from "./components/TravelConcierge";
 import Login from "./components/Login";
 import Register from "./components/Register";
 import AdminDashboard from "./components/AdminDashboard";
+import UserDashboard from "./components/UserDashboard";
+import { AdminStoreProvider } from "./contexts/AdminStoreContext";
 
 export default function App() {
   const [pathname, setPathname] = useState(window.location.pathname);
@@ -43,7 +45,17 @@ export default function App() {
   if (pathname === "/admin" || pathname === "/admin/") {
     return (
       <LanguageProvider>
-        <AdminDashboard />
+        <AdminStoreProvider>
+          <AdminDashboard />
+        </AdminStoreProvider>
+      </LanguageProvider>
+    );
+  }
+
+  if (pathname === "/dashboard" || pathname === "/dashboard/") {
+    return (
+      <LanguageProvider>
+        <UserDashboard />
       </LanguageProvider>
     );
   }

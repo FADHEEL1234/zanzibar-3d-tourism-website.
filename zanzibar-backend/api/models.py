@@ -23,6 +23,7 @@ class Booking(models.Model):
         PENDING = "pending", "Pending"
         CONFIRMED = "confirmed", "Confirmed"
         CANCELLED = "cancelled", "Cancelled"
+        COMPLETED = "completed", "Completed"
 
     full_name = models.CharField(max_length=150)
     email = models.EmailField()
