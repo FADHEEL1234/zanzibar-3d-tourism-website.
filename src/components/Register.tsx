@@ -69,7 +69,7 @@ export default function Register() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_18%_18%,rgba(45,212,191,.22),transparent_28%),radial-gradient(circle_at_82%_76%,rgba(249,115,22,.18),transparent_24%)]" />
       <div className="relative mx-auto grid min-h-screen max-w-7xl lg:grid-cols-[.92fr_1.08fr]">
         <section className="relative hidden min-h-screen overflow-hidden lg:flex lg:flex-col lg:justify-between px-12 py-10">
-          <button type="button" onClick={() => navigateTo("/")} className="flex w-fit items-center gap-3 text-left">
+            <button type="button" onClick={() => navigateTo("/explore")} className="flex w-fit items-center gap-3 text-left">
             <span className="flex h-11 w-11 items-center justify-center rounded-2xl bg-gradient-to-br from-cyan-400 to-orange-400 shadow-lg shadow-cyan-500/20"><Anchor className="h-5 w-5" /></span>
             <span className="text-xl font-extrabold tracking-tight">ZANZIBAR<span className="text-orange-400">3D</span></span>
           </button>
@@ -83,7 +83,7 @@ export default function Register() {
 
         <section className="flex min-h-screen items-center justify-center px-5 py-8 sm:px-10 lg:border-l lg:border-white/10 lg:bg-white/[0.025]">
           <motion.div initial={{ opacity: 0, scale: 0.98 }} animate={{ opacity: 1, scale: 1 }} className="w-full max-w-md">
-            <button type="button" onClick={() => navigateTo("/")} className="mb-8 flex items-center gap-2 text-sm font-semibold text-white/65 hover:text-white lg:hidden"><ArrowLeft className="h-4 w-4" />Back to Zanzibar3D</button>
+            <button type="button" onClick={() => navigateTo("/explore")} className="mb-8 flex items-center gap-2 text-sm font-semibold text-white/65 hover:text-white lg:hidden"><ArrowLeft className="h-4 w-4" />Explore Zanzibar3D</button>
             <div className="mb-7">
               <p className="mb-2 text-xs font-bold uppercase tracking-[0.28em] text-cyan-300">Join Zanzibar3D</p>
               <h2 className="font-serif text-4xl tracking-tight sm:text-5xl">Create account</h2>
@@ -114,6 +114,7 @@ export default function Register() {
             </form>
 
             <p className="mt-6 text-center text-sm text-white/55">Already have an account? <button type="button" onClick={() => navigateTo("/login")} className="font-bold text-cyan-300 hover:text-cyan-200">Sign in</button></p>
+            <p className="mt-3 text-center text-sm text-white/55">Just looking around? <button type="button" onClick={() => navigateTo("/explore")} className="font-bold text-orange-300 hover:text-orange-200">Explore the website</button></p>
           </motion.div>
         </section>
       </div>

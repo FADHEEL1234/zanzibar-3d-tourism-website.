@@ -44,7 +44,7 @@ export default function Login() {
   };
 
   const goHome = () => {
-    window.history.pushState({}, "", "/");
+    window.history.pushState({}, "", "/explore");
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
@@ -53,6 +53,20 @@ export default function Login() {
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_20%_20%,rgba(45,212,191,.22),transparent_28%),radial-gradient(circle_at_82%_76%,rgba(249,115,22,.18),transparent_24%)]" />
       <div className="absolute -left-24 top-20 h-72 w-72 rounded-full border border-white/10" />
       <div className="absolute -right-20 bottom-10 h-96 w-96 rounded-full border border-cyan-300/10" />
+      <div className="pointer-events-none absolute inset-0 hidden overflow-hidden lg:block" aria-hidden="true">
+        <motion.div
+          className="absolute left-[27%] top-[15%] h-64 w-64 rounded-full border border-cyan-200/20"
+          animate={{ rotate: 360 }}
+          transition={{ duration: 48, repeat: Infinity, ease: "linear" }}
+        >
+          <span className="absolute -left-1 top-1/2 h-2 w-2 rounded-full bg-orange-300 shadow-[0_0_18px_rgba(253,186,116,.9)]" />
+        </motion.div>
+        <motion.div
+          className="absolute left-[28%] top-[17%] h-60 w-60 rounded-full border border-dashed border-white/10"
+          animate={{ rotate: -360 }}
+          transition={{ duration: 70, repeat: Infinity, ease: "linear" }}
+        />
+      </div>
 
       <div className="relative mx-auto grid min-h-screen max-w-7xl lg:grid-cols-[1.08fr_.92fr]">
         <section className="relative hidden min-h-screen overflow-hidden lg:flex lg:flex-col lg:justify-between px-12 py-10">
@@ -62,6 +76,31 @@ export default function Login() {
             </span>
             <span className="text-xl font-extrabold tracking-tight">ZANZIBAR<span className="text-orange-400">3D</span></span>
           </button>
+
+          <motion.div
+            className="absolute right-8 top-[17%] z-0 w-72 [perspective:1000px] xl:right-12"
+            initial={{ opacity: 0, y: 28, rotateY: -18, rotateX: 9 }}
+            animate={{ opacity: 1, y: [0, -10, 0], rotateY: [-12, -7, -12], rotateX: [6, 9, 6] }}
+            transition={{ opacity: { duration: 0.8 }, default: { duration: 7, repeat: Infinity, ease: "easeInOut" } }}
+            aria-hidden="true"
+          >
+            <div className="relative h-48 overflow-hidden rounded-[1.75rem] border border-white/20 bg-teal-900 shadow-[0_32px_90px_rgba(0,0,0,.5)] [transform-style:preserve-3d]">
+              <img
+                src="https://images.unsplash.com/photo-1519046904884-53103b34b206?auto=format&fit=crop&w=900&q=85"
+                alt=""
+                className="h-full w-full object-cover"
+              />
+              <div className="absolute inset-0 bg-gradient-to-t from-[#04191b]/95 via-[#04191b]/10 to-cyan-100/10" />
+              <div className="absolute inset-x-0 bottom-0 flex items-end justify-between p-5">
+                <div>
+                  <p className="text-[10px] font-bold uppercase tracking-[0.3em] text-cyan-200">Indian Ocean</p>
+                  <p className="mt-1 font-serif text-2xl text-white">Zanzibar Island</p>
+                </div>
+                <span className="mb-1 rounded-full border border-white/20 bg-white/10 px-3 py-1 text-[10px] font-semibold tracking-wider text-white/85 backdrop-blur-md">06°09′ S</span>
+              </div>
+              <div className="absolute left-4 top-4 rounded-full border border-white/20 bg-[#062528]/50 px-3 py-1.5 text-[10px] font-bold uppercase tracking-[0.18em] text-white/90 backdrop-blur-md">Your next escape</div>
+            </div>
+          </motion.div>
 
           <motion.div initial={{ opacity: 0, y: 18 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="mb-16 max-w-xl">
             <p className="mb-5 text-xs font-bold uppercase tracking-[0.35em] text-cyan-300">Welcome back to paradise</p>

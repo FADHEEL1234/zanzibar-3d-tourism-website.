@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Menu, X, Compass, Mail, Phone, MapPin, MessageCircle } from "lucide-react";
+import { Menu, X, Compass, Mail, Phone, MapPin, MessageCircle, CalendarDays } from "lucide-react";
 import { AnimatePresence, motion } from "framer-motion";
 import {
   useLang,
@@ -68,12 +68,24 @@ export default function Navbar() {
             <button
               type="button"
               onClick={() => {
-                window.history.pushState({}, "", "/dashboard");
+                window.history.pushState({}, "", "/login");
                 window.dispatchEvent(new PopStateEvent("popstate"));
               }}
               className="hidden lg:inline-flex items-center px-4 py-2.5 rounded-full border border-slate-200 bg-white text-slate-700 text-sm font-bold hover:border-orange-300 hover:text-orange-600 transition-colors"
             >
               Sign in
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                window.history.pushState({}, "", "/dashboard");
+                window.dispatchEvent(new PopStateEvent("popstate"));
+              }}
+              className="hidden xl:inline-flex items-center gap-1.5 px-3.5 py-2.5 rounded-full border border-orange-200 bg-orange-50 text-orange-700 text-sm font-bold hover:border-orange-300 hover:bg-orange-100 transition-colors"
+            >
+              <CalendarDays className="h-4 w-4" />
+              Booking status
             </button>
 
             <button
@@ -136,6 +148,18 @@ export default function Navbar() {
                   className="block text-center py-3 px-4 rounded-xl text-sm font-bold border border-slate-200 text-slate-700 hover:border-orange-300 hover:text-orange-600 transition-colors"
                 >
                   Sign in
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setOpen(false);
+                    window.history.pushState({}, "", "/dashboard");
+                    window.dispatchEvent(new PopStateEvent("popstate"));
+                  }}
+                  className="flex items-center justify-center gap-2 py-3 px-4 rounded-xl text-sm font-bold border border-orange-200 bg-orange-50 text-orange-700 hover:border-orange-300 transition-colors"
+                >
+                  <CalendarDays className="h-4 w-4" />
+                  Booking status
                 </button>
                 <a
                   href="#book"

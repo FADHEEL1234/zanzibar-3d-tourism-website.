@@ -26,18 +26,20 @@ export default function App() {
     return () => window.removeEventListener("popstate", onNavigation);
   }, []);
 
-  if (pathname === "/login" || pathname === "/login/") {
-    return (
-      <LanguageProvider>
-        <Login />
-      </LanguageProvider>
-    );
-  }
-
   if (pathname === "/register" || pathname === "/register/") {
     return (
       <LanguageProvider>
         <Register />
+      </LanguageProvider>
+    );
+  }
+
+  if (pathname === "/" || pathname === "/login" || pathname === "/login/") {
+    return (
+      <LanguageProvider>
+        <AdminStoreProvider>
+          <Login />
+        </AdminStoreProvider>
       </LanguageProvider>
     );
   }
@@ -62,19 +64,21 @@ export default function App() {
 
   return (
     <LanguageProvider>
-      <div className="min-h-screen bg-slate-50 text-slate-900">
-        <Navbar />
-        <Hero3D />
-        <Destinations />
-        <Artifact3DExplorer />
-        <TripPlanner />
-        <IslandPulse />
-        <Gallery />
-        <About />
-        <Booking />
-        <Footer />
-        <TravelConcierge />
-      </div>
+      <AdminStoreProvider>
+        <div className="min-h-screen bg-slate-50 text-slate-900">
+          <Navbar />
+          <Hero3D />
+          <Destinations />
+          <Artifact3DExplorer />
+          <TripPlanner />
+          <IslandPulse />
+          <Gallery />
+          <About />
+          <Booking />
+          <Footer />
+          <TravelConcierge />
+        </div>
+      </AdminStoreProvider>
     </LanguageProvider>
   );
 }

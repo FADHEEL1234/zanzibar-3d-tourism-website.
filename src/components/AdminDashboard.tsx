@@ -89,7 +89,7 @@ export default function AdminDashboard() {
   };
 
   const goHome = () => {
-    window.history.pushState({}, "", "/");
+    window.history.pushState({}, "", "/explore");
     window.dispatchEvent(new PopStateEvent("popstate"));
   };
 
